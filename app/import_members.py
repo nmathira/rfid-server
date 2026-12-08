@@ -22,6 +22,8 @@ def parse_csv(data: bytes):
                 continue
             values = [value.strip() for value in row]
             first, last, email, tag = (values + [""] * 4)[:4]
+            if len(row) in (3, 4) and not tag:
+                continue
             issue = {"line": reader.line_num, "name": f"{first} {last}".strip(),
                      "reference_tag": tag}
             reason = None
@@ -75,7 +77,6 @@ async def import_members(db, data: bytes) -> dict:
             continue
         users = list(matches[tag].values())
         if not users:
-            problem("No database user matches this tag")
             continue
         if len(users) > 1:
             problem("Multiple database users match this tag")

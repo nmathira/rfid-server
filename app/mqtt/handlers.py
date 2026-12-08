@@ -1,4 +1,5 @@
 import random
+import re
 import string
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -21,11 +22,35 @@ def _random_name() -> str:
     return "-".join(random.choices(string.ascii_uppercase, k=4))
 
 
-def _display_name(user: User) -> str:
+def _has_full_name(user: User) -> bool:
     full_name = user.full_name
-    if full_name and full_name.strip() and full_name.strip().upper() != "NULL":
-        return full_name
+    return bool(full_name and full_name.strip() and full_name.strip().upper() != "NULL")
+
+
+def _display_name(user: User) -> str:
+    if user.full_name and _has_full_name(user):
+        return user.full_name
     return user.name or _random_name()
+
+
+async def _tap_special_message(db: AsyncSession, user: User, now: datetime) -> str:
+    if "INVALID" in (user.royalties or []):
+        return "INVALID"
+
+    if _has_full_name(user) or not re.fullmatch(r"[A-Z](?:-[A-Z]){3}", user.name or ""):
+        return "0"
+
+    has_older_tap = await db.scalar(
+        select(
+            select(TapEvent.id)
+            .where(
+                TapEvent.user_uid == user.uid,
+                TapEvent.tapped_at <= now - timedelta(weeks=2),
+            )
+            .exists()
+        )
+    )
+    return "UNREGISTERED" if has_older_tap else "0"
 
 
 def _get_today() -> date:
@@ -218,7 +243,7 @@ async def handle_tap(client: aiomqtt.Client, payload: str, db: AsyncSession) -> 
                 points=user.semester_taps,
                 streak_score=streak.streak_days if streak else 0,
                 leaderboard_placement=placement,
-                special_message="0",
+                special_message=await _tap_special_message(db, user, now),
             )
         ),
     )

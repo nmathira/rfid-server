@@ -1,6 +1,7 @@
 data-*
 .env
 .venv/
+graphing/taps-*
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
@@ -218,3 +219,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+graphing/charts/
+graphing/leaderboard.csv

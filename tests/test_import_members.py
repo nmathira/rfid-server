@@ -56,12 +56,13 @@ class ImportTests(unittest.TestCase):
         csv = ('Jane,Doe,jane@example.com,ABCD\nMissing,Tag,a@example.com,\n'
                'No,Match,a@example.com,QQQQ\nTwo,Users,a@example.com,WXYZ\n'
                'Bad,Email,,ABCD\nGood,Person,g@example.com,GOOD\n')
+        csv += 'Missing,Column,a@example.com\n'
         good = user('g', name='GOOD')
         result = self.run_import([a, b, c, good], csv)
         self.assertEqual(result['updated'], 1)
         self.assertEqual(good.name, 'Good')
         self.assertIsNone(a.reference_tag)
-        self.assertEqual(len(result['issues']), 5)
+        self.assertEqual([issue['line'] for issue in result['issues']], [1, 4, 5])
         self.assertTrue(any('Multiple database' in x['reason'] for x in result['issues']))
 
     def test_conflicting_tags_and_names_are_safe(self):
@@ -71,7 +72,7 @@ class ImportTests(unittest.TestCase):
                'Two,Person,b@example.com,ABCD\n')
         result = self.run_import([a, b], csv)
         self.assertEqual(result['updated'], 0)
-        self.assertEqual(len(result['issues']), 3)
+        self.assertEqual([issue['line'] for issue in result['issues']], [2, 3])
         self.assertEqual(a.name, 'Alan')
 
     def test_bad_csv_prevents_all_updates(self):
