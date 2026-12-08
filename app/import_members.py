@@ -9,6 +9,7 @@ from sqlalchemy import select
 
 TAG = re.compile(r"^[A-Za-z]{4}$")
 LEGACY_TAG = re.compile(r"^[A-Z]{4}$")
+EXPANDED_TAG = re.compile(r"[A-Z](?:-[A-Z]){3}")
 
 
 def parse_csv(data: bytes):
@@ -59,6 +60,8 @@ async def import_members(db, data: bytes) -> dict:
         candidates = set()
         if user.reference_tag and TAG.fullmatch(user.reference_tag):
             candidates.add(user.reference_tag.upper())
+        if user.name and EXPANDED_TAG.fullmatch(user.name):
+            candidates.add(user.name.replace("-", ""))
         for value in (user.name, user.full_name):
             if value and LEGACY_TAG.fullmatch(value):
                 candidates.add(value)

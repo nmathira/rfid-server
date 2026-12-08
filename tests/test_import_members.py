@@ -52,7 +52,7 @@ class ImportTests(unittest.TestCase):
     def test_issues_do_not_block_unambiguous_rows(self):
         a = user('a', full_name='ABCD')
         b = user('b', full_name='WXYZ')
-        c = user('c', full_name='WXYZ')
+        c = user('c', name='W-X-Y-Z')
         csv = ('Jane,Doe,jane@example.com,ABCD\nMissing,Tag,a@example.com,\n'
                'No,Match,a@example.com,QQQQ\nTwo,Users,a@example.com,WXYZ\n'
                'Bad,Email,,ABCD\nGood,Person,g@example.com,GOOD\n')
@@ -64,6 +64,16 @@ class ImportTests(unittest.TestCase):
         self.assertIsNone(a.reference_tag)
         self.assertEqual([issue['line'] for issue in result['issues']], [1, 4, 5])
         self.assertTrue(any('Multiple database' in x['reason'] for x in result['issues']))
+
+    def test_expanded_name_matches_and_saves_reference_tag(self):
+        member = user('a', name='I-R-V-T')
+        csv = 'Jane,Doe,jane@example.com,IRVT\n'
+        result = self.run_import([member], csv)
+        self.assertEqual(result, {'updated': 1, 'unchanged': 0, 'issues': []})
+        self.assertEqual((member.name, member.full_name, member.reference_tag, member.campus_id),
+                         ('Jane', 'Jane Doe', 'IRVT', 'jane@example.com'))
+        result = self.run_import([member], csv)
+        self.assertEqual(result, {'updated': 0, 'unchanged': 1, 'issues': []})
 
     def test_conflicting_tags_and_names_are_safe(self):
         a = user('a', name='Alan')
